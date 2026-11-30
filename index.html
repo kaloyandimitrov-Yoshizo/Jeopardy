@@ -1,0 +1,1417 @@
+
+                        <!DOCTYPE html>
+                        <html lang="en">
+                        <head>
+                            <meta charset="UTF-8">
+                            <meta name="viewport" content="width=device-width, initial-scale=1.0">
+							<style>
+								body {
+									background-color: white; /* Ensure the iframe has a white background */
+								}
+
+								
+							</style>
+                        </head>
+                        <body>
+                            <!DOCTYPE html>
+<html lang="bg">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+
+<!-- Помага на YouTube да получи Referer при зареждане на вградения плеър -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+
+<title>Jeopardy — тиймбилдинг</title>
+<style>
+  :root {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    color: #fff;
+    background: #101642;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 20px; }
+  .app { max-width: 1200px; margin: auto; }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 {
+    display: inline-block;
+    margin: 0 0 6px;
+    font-size: clamp(1.8rem, 4vw, 3rem);
+    cursor: pointer;
+    user-select: none;
+  }
+  header p, .hint, .editor-intro { color: #cbd2ff; }
+
+  button, input, textarea { font: inherit; }
+  button { cursor: pointer; }
+  button:focus-visible, input:focus-visible, textarea:focus-visible {
+    outline: 3px solid #ffcf5a;
+    outline-offset: 2px;
+  }
+  button:hover:not(:disabled) { filter: brightness(1.12); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 14px;
+    margin-bottom: 16px;
+    border-radius: 14px;
+    background: #1c2458;
+  }
+  .timer-setting {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-weight: 700;
+  }
+  .timer-setting input {
+    width: 74px;
+    padding: 7px;
+    border: 1px solid #6570bd;
+    border-radius: 8px;
+    background: #121a49;
+    color: #fff;
+  }
+  .toolbar button, .modal button {
+    padding: 9px 12px;
+    border: 0;
+    border-radius: 8px;
+    font-weight: 750;
+  }
+  .undo { background: #ffcf5a; color: #171b3e; }
+  .edit { background: #5965ad; color: #fff; }
+  .generate { background: #23a879; color: #fff; }
+  .reset { margin-left: auto; background: #343d78; color: #fff; }
+
+  .teams {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 9px;
+    margin-bottom: 16px;
+  }
+  .team {
+    display: grid;
+    gap: 8px;
+    padding: 10px;
+    border: 2px solid transparent;
+    border-radius: 12px;
+    background: #1c2458;
+  }
+  .team.active { border-color: #ffcf5a; background: #252f6b; }
+  .team-name {
+    width: 100%;
+    padding: 7px 8px;
+    border: 1px solid #6570bd;
+    border-radius: 7px;
+    background: #121a49;
+    color: #fff;
+    font-weight: 700;
+  }
+  .score { color: #ffcf5a; font-size: 1.35rem; font-weight: 850; }
+  .select-team {
+    padding: 8px;
+    border: 0;
+    border-radius: 8px;
+    background: #343d78;
+    color: #fff;
+    font-weight: 750;
+  }
+  .team.active .select-team { background: #ffcf5a; color: #171b3e; }
+
+  .board-wrap { overflow-x: auto; }
+  .board {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(120px, 1fr));
+    gap: 6px;
+    min-width: 900px;
+  }
+  .category {
+    display: grid;
+    place-items: center;
+    min-height: 78px;
+    padding: 8px;
+    border-radius: 8px;
+    background: #273477;
+    text-align: center;
+    font-weight: 850;
+    line-height: 1.2;
+  }
+  .tile {
+    min-height: 62px;
+    border: 0;
+    border-radius: 8px;
+    background: #263d9b;
+    color: #ffcf5a;
+    font-size: 1.25rem;
+    font-weight: 900;
+  }
+  .tile.used { background: #19204a; color: #68709f; cursor: default; }
+  .hint { margin: 14px 0 0; text-align: center; }
+
+  .overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 10;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+    background: rgba(4, 7, 25, .82);
+  }
+  .overlay.open { display: flex; }
+  .modal {
+    width: min(760px, 100%);
+    max-height: 92vh;
+    overflow: auto;
+    padding: 22px;
+    border-radius: 16px;
+    background: #1c2458;
+    box-shadow: 0 20px 70px #0008;
+  }
+  .modal h2 { margin: 0 0 8px; color: #ffcf5a; }
+  .close {
+    float: right;
+    padding: 0 5px !important;
+    background: transparent;
+    color: #fff;
+    font-size: 1.3rem;
+  }
+  .points-label { margin-bottom: 15px; color: #cbd2ff; }
+  .question { font-size: clamp(1.2rem, 3vw, 1.75rem); line-height: 1.4; }
+
+  .timer-box {
+    margin: 16px 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #121a49;
+  }
+  .timer-line {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+    font-weight: 800;
+  }
+  #timerDisplay { color: #ffcf5a; font-variant-numeric: tabular-nums; }
+  .timer-box.urgent #timerDisplay { color: #ff7188; }
+  .timer-track {
+    height: 9px;
+    overflow: hidden;
+    border-radius: 999px;
+    background: #343d78;
+  }
+  .timer-fill {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    background: #23a879;
+    transition: width .25s linear;
+  }
+  .timer-box.urgent .timer-fill { background: #d94c68; }
+  .timer-controls { margin-top: 11px; }
+  .timer-toggle { background: #ffcf5a; color: #171b3e; }
+  .timer-note { margin-left: 8px; color: #cbd2ff; font-size: .9rem; }
+
+  .youtube-box {
+    display: none;
+    margin: 16px 0;
+    padding: 12px;
+    border-radius: 10px;
+    background: #121a49;
+  }
+  .youtube-box.visible { display: block; }
+  .youtube-frame {
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #080b1c;
+  }
+  .youtube-frame iframe,
+  .youtube-frame > div {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .youtube-status {
+    margin: 8px 0 0;
+    color: #cbd2ff;
+    font-size: .9rem;
+  }
+
+  .answer {
+    display: none;
+    margin-top: 14px;
+    padding: 13px;
+    border-radius: 10px;
+    background: #121a49;
+    line-height: 1.5;
+  }
+  .answer.show { display: block; }
+  .modal-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 17px; }
+  .reveal { background: #ffcf5a; color: #171b3e; }
+  .correct { background: #23a879; color: #fff; }
+  .wrong { background: #d94c68; color: #fff; }
+  .skip, .secondary { background: #343d78; color: #fff; }
+
+  .editor-modal { width: min(900px, 100%); }
+  .editor-intro { margin-top: 0; }
+  .editor-category {
+    margin: 12px 0;
+    padding: 13px;
+    border: 1px solid #343d78;
+    border-radius: 12px;
+    background: #121a49;
+  }
+  .editor-category h3 { margin: 0 0 8px; color: #ffcf5a; }
+  .editor-category label { display: block; margin: 8px 0 4px; font-weight: 700; }
+  .editor-category input, .editor-category textarea {
+    width: 100%;
+    padding: 8px 9px;
+    border: 1px solid #6570bd;
+    border-radius: 7px;
+    background: #1c2458;
+    color: #fff;
+  }
+  .editor-category textarea { min-height: 50px; resize: vertical; }
+  .editor-question {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    padding: 9px 0;
+    border-top: 1px solid #343d78;
+  }
+  .editor-video { grid-column: 1 / -1; }
+  .editor-actions {
+    position: sticky;
+    bottom: -22px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 12px 0 2px;
+    background: #1c2458;
+  }
+  .save-editor { background: #23a879; color: #fff; }
+
+  .results-modal { width: min(560px, 100%); text-align: center; }
+  .trophy { font-size: 3.2rem; }
+  .winner-message { color: #ffcf5a; font-size: 1.7rem; font-weight: 900; }
+  .final-score-list { display: grid; gap: 8px; margin: 16px 0; text-align: left; }
+  .final-score-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 10px 12px;
+    border-radius: 8px;
+    background: #121a49;
+  }
+  .final-score-row.winner {
+    outline: 2px solid #ffcf5a;
+    color: #ffcf5a;
+    font-weight: 850;
+  }
+  .results-actions { display: flex; justify-content: center; gap: 8px; flex-wrap: wrap; }
+  .results-undo { background: #ffcf5a; color: #171b3e; }
+  .results-new { background: #23a879; color: #fff; }
+
+  .toast {
+    position: fixed;
+    left: 50%;
+    bottom: 22px;
+    z-index: 30;
+    max-width: calc(100% - 32px);
+    padding: 13px 18px;
+    border: 2px solid #ffcf5a;
+    border-radius: 14px;
+    background: #1c2458;
+    color: #fff;
+    font-weight: 800;
+    text-align: center;
+    opacity: 0;
+    transform: translate(-50%, 18px);
+    pointer-events: none;
+    transition: opacity .2s ease, transform .2s ease;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .confetti {
+    position: fixed;
+    z-index: 25;
+    top: -35px;
+    pointer-events: none;
+    animation: fall 1.8s ease-in forwards;
+  }
+  @keyframes fall {
+    to { transform: translateY(110vh) rotate(540deg); opacity: 0; }
+  }
+
+  @media (max-width: 760px) {
+    body { padding: 12px; }
+    .teams { grid-template-columns: repeat(2, 1fr); }
+    .toolbar { align-items: stretch; }
+    .reset { margin-left: 0; }
+  }
+  @media (max-width: 520px) {
+    .editor-question { grid-template-columns: 1fr; }
+    .editor-video { grid-column: auto; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: .01ms !important;
+      transition-duration: .01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<main class="app">
+  <header>
+    <h1 id="gameTitle" title="Кликни пет пъти">🎉 Jeopardy: тиймбилдинг</h1>
+    <p>Изберете активен отбор, после категория и точки.</p>
+  </header>
+
+  <section class="toolbar" aria-label="Настройки на играта">
+    <span id="activeTeamLabel">Активен отбор: Отбор 1</span>
+    <label class="timer-setting" for="timerSetting">
+      ⏱ Време за въпрос:
+      <input id="timerSetting" type="number" min="5" max="300" step="5" value="30">
+      сек.
+    </label>
+    <button class="undo" id="undoButton" disabled>↶ Върни последния ход</button>
+    <button class="edit" id="editButton">✏️ Редактирай категории и въпроси</button>
+    <button class="generate" id="generateButton">🎲 Генерирай нова игра</button>
+    <button class="reset" id="resetButton">↻ Нова игра</button>
+  </section>
+
+  <section class="teams" id="teams" aria-label="Отбори и резултати"></section>
+  <div class="board-wrap">
+    <section class="board" id="board" aria-label="Игрална дъска"></section>
+  </div>
+  <p class="hint">
+    Таймерът стартира ръчно за всеки въпрос. Ако има YouTube видео, бутонът стартира или поставя на пауза и видеото, и таймера.
+  </p>
+</main>
+
+<div class="overlay" id="questionOverlay" role="dialog" aria-modal="true" aria-labelledby="questionCategory">
+  <div class="modal">
+    <button class="close" id="closeQuestion" aria-label="Затвори">✕</button>
+    <h2 id="questionCategory"></h2>
+    <div class="points-label" id="pointsLabel"></div>
+    <div class="question" id="questionText"></div>
+
+    <div class="youtube-box" id="youtubeBox">
+      <div class="youtube-frame">
+        <div id="youtubePlayerHost">
+          <div id="youtubePlayer"></div>
+        </div>
+      </div>
+      <p class="youtube-status" id="youtubeStatus" aria-live="polite"></p>
+    </div>
+
+    <div class="timer-box" id="timerBox">
+      <div class="timer-line">
+        <span>Оставащо време</span>
+        <span id="timerDisplay">00:30</span>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+      <div class="timer-controls">
+        <button class="timer-toggle" id="timerToggle">▶ Старт на таймера</button>
+        <span class="timer-note" id="timerNote">Таймерът е на пауза</span>
+      </div>
+    </div>
+
+    <div class="answer" id="answerText"></div>
+    <div class="modal-actions">
+      <button class="reveal" id="revealAnswer">Покажи отговор</button>
+      <button class="correct" id="markCorrect">Верен отговор · +точки</button>
+      <button class="wrong" id="markWrong">Грешен отговор · −точки</button>
+      <button class="skip" id="markSkip">Пропусни · без точки</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="editorOverlay" role="dialog" aria-modal="true" aria-labelledby="editorTitle">
+  <div class="modal editor-modal">
+    <button class="close" id="closeEditor" aria-label="Затвори">✕</button>
+    <h2 id="editorTitle">✏️ Редактиране на играта</h2>
+    <p class="editor-intro">
+      Редактирай имената на категориите, въпросите, отговорите и незадължителните YouTube линкове.
+      Запазването започва играта отначало.
+    </p>
+    <div id="editorContent"></div>
+    <div class="editor-actions">
+      <button class="save-editor" id="saveEditor">Запази промените</button>
+      <button class="secondary" id="cancelEditor">Отказ</button>
+    </div>
+  </div>
+</div>
+
+<div class="overlay" id="resultsOverlay" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+  <div class="modal results-modal">
+    <div class="trophy">🏆</div>
+    <h2 id="resultsTitle">Играта приключи!</h2>
+    <p class="winner-message" id="winnerMessage"></p>
+    <div class="final-score-list" id="finalScoreList"></div>
+    <div class="results-actions">
+      <button class="results-undo" id="resultsUndo">↶ Върни последния ход</button>
+      <button class="secondary" id="resultsClose">Към таблото</button>
+      <button class="results-new" id="resultsNew">Нова игра</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+"use strict";
+
+const teamCount = 4;
+const points = [100, 200, 300, 400, 500];
+
+const questionBank = [
+  { name: "Познай по емоджита", questions: [
+    ["🦁👑", "Цар Лъв"], ["🐠🔍🌊", "Търсенето на Немо"],
+    ["🤠🚀🧸", "Играта на играчките"], ["❄️👸⛄", "Замръзналото кралство"],
+    ["🧙‍♂️⚡👓", "Хари Потър"]
+  ]},
+  { name: "Вярно или измислено?", questions: [
+    ["Прилепите са напълно слепи. Вярно или измислено?", "Измислено — прилепите могат да виждат."],
+    ["Повечето възрастни хора имат 206 кости. Вярно или измислено?", "Вярно."],
+    ["Луната е естествен спътник на Земята. Вярно или измислено?", "Вярно."],
+    ["Венера е най-горещата планета в Слънчевата система. Вярно или измислено?", "Вярно."],
+    ["Светкавица никога не удря едно и също място два пъти. Вярно или измислено?", "Измислено — може да удари едно и също място многократно."]
+  ]},
+  { name: "Познай предмета", questions: [
+    ["Имам зъби, но не хапя.", "Гребен."],
+    ["Имам лице и стрелки, но нямам ръце и крака.", "Часовник."],
+    ["Колкото повече суша, толкова по-мокра ставам.", "Кърпа."],
+    ["Имам клавиши, но не отключвам врати.", "Пиано."],
+    ["Имам гърло, но нямам глава.", "Бутилка."]
+  ]},
+  { name: "Животни", questions: [
+    ["Кое сухоземно животно е най-бързото?", "Гепардът."],
+    ["Кои бозайници могат да летят активно?", "Прилепите."],
+    ["Как се нарича група лъвове?", "Прайд."],
+    ["Кое е най-голямото животно на Земята?", "Синият кит."],
+    ["Кое животно има три сърца?", "Октоподът."]
+  ]},
+  { name: "Храна", questions: [
+    ["От кой плод се правят стафидите?", "От грозде."],
+    ["Коя е основната съставка на гуакамолето?", "Авокадо."],
+    ["От какво се прави хумусът?", "Основно от нахут."],
+    ["Коя страна е най-тясно свързана със сушито?", "Япония."],
+    ["Коя е родината на сиренето моцарела?", "Италия."]
+  ]},
+  { name: "Наука от ежедневието", questions: [
+    ["При колко градуса по Целзий замръзва водата при нормално атмосферно налягане?", "При 0°C."],
+    ["Какво използват растенията, за да произвеждат храна от вода и въглероден диоксид?", "Слънчевата светлина — чрез фотосинтеза."],
+    ["Кое се движи по-бързо: звукът във въздуха или във водата?", "Звукът във водата."],
+    ["Кой метал привлича обикновения магнит: желязото или алуминият?", "Желязото."],
+    ["Приблизително при колко градуса по Целзий кипи водата на морското равнище?", "При 100°C."]
+  ]},
+  { name: "География за всеки", questions: [
+    ["Коя е столицата на Франция?", "Париж."],
+    ["Коя държава често е описвана като имаща формата на ботуш?", "Италия."],
+    ["Кой е най-големият океан на Земята?", "Тихият океан."],
+    ["На кой континент се намира Египет?", "Африка."],
+    ["Коя е най-високата планина над морското равнище?", "Еверест."]
+  ]},
+  { name: "Космос", questions: [
+    ["Коя звезда е най-близо до Земята?", "Слънцето."],
+    ["Коя планета е известна с пръстените си?", "Сатурн."],
+    ["Колко планети има в Слънчевата система?", "Осем."],
+    ["Как се нарича галактиката, в която се намира Земята?", "Млечният път."],
+    ["Коя е Червената планета?", "Марс."]
+  ]},
+  { name: "Филми и приказки", questions: [
+    ["Как се казва снежният човек във „Замръзналото кралство“?", "Олаф."],
+    ["Какво животно е Пумба от „Цар Лъв“?", "Глиган."],
+    ["Как се казва каубоят от „Играта на играчките“?", "Уди."],
+    ["Кой герой носи стъклена пантофка в известната приказка?", "Пепеляшка."],
+    ["Как се казва момичето, което попада в Страната на чудесата?", "Алиса."]
+  ]},
+  { name: "Числа и форми", questions: [
+    ["Колко дни има една седмица?", "Седем."],
+    ["Колко страни има триъгълникът?", "Три."],
+    ["Колко минути има един час?", "Шестдесет."],
+    ["Как се нарича фигура с четири равни страни и четири прави ъгъла?", "Квадрат."],
+    ["Колко месеца има една година?", "Дванадесет."]
+  ]}
+];
+
+function cloneCategory(category) {
+  return {
+    name: category.name,
+    questions: category.questions.map(pair => [
+      pair[0] || "",
+      pair[1] || "",
+      pair[2] || ""
+    ])
+  };
+}
+
+let categories = questionBank.slice(0, 7).map(cloneCategory);
+let scores = Array(teamCount).fill(0);
+let used = new Set();
+let history = [];
+let activeTeam = 0;
+let currentTile = null;
+
+let timerInterval = null;
+let timerRemaining = 30;
+let timerDuration = 30;
+let timerRunning = false;
+
+let youtubePlayer = null;
+let youtubeApiLoading = false;
+let youtubeApiFailed = false;
+let youtubeApiTimeout = null;
+let currentVideoId = "";
+let videoReady = false;
+let videoError = false;
+
+let toastTimeout = null;
+let titleClicks = 0;
+let titleClickTimeout = null;
+
+const board = document.getElementById("board");
+const teamsEl = document.getElementById("teams");
+const questionOverlay = document.getElementById("questionOverlay");
+const resultsOverlay = document.getElementById("resultsOverlay");
+const editorOverlay = document.getElementById("editorOverlay");
+
+function teamName(index) {
+  return localStorage.getItem(`jeopardy-team-${index}`) || `Отбор ${index + 1}`;
+}
+
+function renderTeams() {
+  teamsEl.replaceChildren();
+
+  for (let index = 0; index < teamCount; index++) {
+    const card = document.createElement("div");
+    card.className = "team" + (index === activeTeam ? " active" : "");
+
+    const nameInput = document.createElement("input");
+    nameInput.className = "team-name";
+    nameInput.value = teamName(index);
+    nameInput.setAttribute("aria-label", `Име на отбор ${index + 1}`);
+    nameInput.addEventListener("change", () => {
+      const name = nameInput.value.trim() || `Отбор ${index + 1}`;
+      localStorage.setItem(`jeopardy-team-${index}`, name);
+      nameInput.value = name;
+      updateActiveTeamLabel();
+      updateQuestionTeamLabel();
+    });
+
+    const score = document.createElement("div");
+    score.className = "score";
+    score.textContent = `${scores[index]} точки`;
+
+    const select = document.createElement("button");
+    select.className = "select-team";
+    select.textContent = index === activeTeam ? "✓ Активен отбор" : "Избери отбор";
+    select.setAttribute("aria-pressed", String(index === activeTeam));
+    select.addEventListener("click", () => {
+      activeTeam = index;
+      renderTeams();
+    });
+
+    card.append(nameInput, score, select);
+    teamsEl.appendChild(card);
+  }
+
+  updateActiveTeamLabel();
+  updateUndoButton();
+}
+
+function updateActiveTeamLabel() {
+  document.getElementById("activeTeamLabel").textContent =
+    `Активен отбор: ${teamName(activeTeam)}`;
+}
+
+function updateQuestionTeamLabel() {
+  if (!currentTile) return;
+  document.getElementById("pointsLabel").textContent =
+    `${points[currentTile.row]} точки · Отговаря: ${teamName(activeTeam)}`;
+}
+
+function updateUndoButton() {
+  const hasHistory = history.length > 0;
+  const button = document.getElementById("undoButton");
+
+  button.disabled = !hasHistory;
+  button.textContent = hasHistory
+    ? "↶ Върни последния ход"
+    : "↶ Няма ходове за връщане";
+
+  document.getElementById("resultsUndo").disabled = !hasHistory;
+}
+
+function renderBoard() {
+  board.replaceChildren();
+
+  categories.forEach(category => {
+    const heading = document.createElement("div");
+    heading.className = "category";
+    heading.textContent = category.name;
+    board.appendChild(heading);
+  });
+
+  for (let row = 0; row < points.length; row++) {
+    categories.forEach((category, column) => {
+      const key = `${column}-${row}`;
+      const tile = document.createElement("button");
+
+      tile.className = "tile" + (used.has(key) ? " used" : "");
+      tile.textContent = used.has(key) ? "✓" : points[row];
+      tile.disabled = used.has(key);
+      tile.setAttribute("aria-label", `${category.name}, ${points[row]} точки`);
+      tile.addEventListener("click", () => openQuestion(column, row));
+
+      board.appendChild(tile);
+    });
+  }
+}
+
+function readTimerSetting() {
+  const input = document.getElementById("timerSetting");
+  const value = Number.parseInt(input.value, 10);
+  const safeValue = Number.isFinite(value) ? Math.min(300, Math.max(5, value)) : 30;
+  input.value = safeValue;
+  return safeValue;
+}
+
+function formatTime(seconds) {
+  const minutes = Math.floor(seconds / 60);
+  const remainder = seconds % 60;
+  return `${String(minutes).padStart(2, "0")}:${String(remainder).padStart(2, "0")}`;
+}
+
+function updateTimerDisplay() {
+  document.getElementById("timerDisplay").textContent = formatTime(timerRemaining);
+
+  const percent = timerDuration > 0
+    ? Math.max(0, timerRemaining / timerDuration * 100)
+    : 0;
+
+  document.getElementById("timerFill").style.width = `${percent}%`;
+  document.getElementById("timerBox").classList.toggle("urgent", timerRemaining <= 5);
+}
+
+function updateTimerButton() {
+  const button = document.getElementById("timerToggle");
+  const note = document.getElementById("timerNote");
+
+  if (timerRunning) {
+    button.disabled = false;
+    button.textContent = "⏸ Пауза на таймера";
+    note.textContent = "Таймерът и видеото се възпроизвеждат";
+  } else if (timerRemaining === 0) {
+    button.disabled = true;
+    button.textContent = "Времето изтече";
+    note.textContent = "Въпросът приключи";
+  } else if (timerRemaining < timerDuration) {
+    button.disabled = false;
+    button.textContent = "▶ Продължи";
+    note.textContent = "Таймерът и видеото са на пауза";
+  } else {
+    button.disabled = false;
+    button.textContent = "▶ Старт на таймера";
+    note.textContent = "Таймерът е на пауза";
+  }
+}
+
+function stopTimerInterval() {
+  if (timerInterval !== null) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+}
+
+function pauseTimer() {
+  stopTimerInterval();
+  timerRunning = false;
+
+  if (youtubePlayer && videoReady) {
+    try {
+      youtubePlayer.pauseVideo();
+    } catch (error) {
+      console.warn("YouTube видеото не можа да бъде поставено на пауза:", error);
+    }
+  }
+
+  updateTimerButton();
+}
+
+function startTimer() {
+  if (!currentTile || timerRunning || timerRemaining <= 0) return;
+
+  if (currentVideoId && !videoReady && !videoError) {
+    showToast("Изчакай видеото да се зареди, след което стартирай таймера.");
+    return;
+  }
+
+  timerRunning = true;
+  updateTimerButton();
+
+  if (youtubePlayer && videoReady) {
+    try {
+      youtubePlayer.playVideo();
+    } catch (error) {
+      console.warn("YouTube видеото не можа да бъде стартирано:", error);
+    }
+  }
+
+  timerInterval = setInterval(() => {
+    timerRemaining = Math.max(0, timerRemaining - 1);
+    updateTimerDisplay();
+
+    if (timerRemaining === 0) {
+      pauseTimer();
+      showToast("⏰ Времето изтече!");
+      finishQuestion(0, "timeout");
+    }
+  }, 1000);
+}
+
+function toggleTimer() {
+  if (timerRunning) pauseTimer();
+  else startTimer();
+}
+
+function getYouTubeVideoId(value) {
+  const input = (value || "").trim();
+  if (!input) return "";
+
+  if (/^[a-zA-Z0-9_-]{11}$/.test(input)) return input;
+
+  try {
+    const url = new URL(input);
+    const host = url.hostname.replace(/^www\./, "").toLowerCase();
+    let id = "";
+
+    if (host === "youtu.be") {
+      id = url.pathname.split("/").filter(Boolean)[0] || "";
+    } else if (
+      host === "youtube.com" ||
+      host === "m.youtube.com" ||
+      host === "youtube-nocookie.com"
+    ) {
+      id = url.searchParams.get("v") || "";
+
+      if (!id) {
+        const parts = url.pathname.split("/").filter(Boolean);
+        const markerIndex = parts.findIndex(part =>
+          ["embed", "shorts", "live"].includes(part)
+        );
+        if (markerIndex >= 0) id = parts[markerIndex + 1] || "";
+      }
+    }
+
+    return /^[a-zA-Z0-9_-]{11}$/.test(id) ? id : "";
+  } catch (error) {
+    return "";
+  }
+}
+
+/*
+ * origin трябва да е истински HTTP(S) origin.
+ * При file:// window.location.origin е "null", затова не го добавяме.
+ */
+function getValidPageOrigin() {
+  try {
+    const origin = window.location.origin;
+    if (origin && origin !== "null" && /^https?:\/\//i.test(origin)) {
+      return origin;
+    }
+  } catch (error) {
+    // Ако браузърът ограничи достъпа, връщаме празен origin.
+  }
+
+  return "";
+}
+
+function loadYouTubeApi() {
+  if (window.YT && window.YT.Player) {
+    createYouTubePlayer();
+    return;
+  }
+
+  if (youtubeApiFailed) {
+    videoError = true;
+    document.getElementById("youtubeStatus").textContent =
+      "Не успях да заредя YouTube плеъра. Таймерът може да се стартира без видеото.";
+    updateTimerButton();
+    return;
+  }
+
+  if (youtubeApiLoading) return;
+
+  youtubeApiLoading = true;
+
+  window.onYouTubeIframeAPIReady = () => {
+    youtubeApiLoading = false;
+    clearTimeout(youtubeApiTimeout);
+    createYouTubePlayer();
+  };
+
+  const existingScript = document.querySelector(
+    'script[data-youtube-iframe-api="true"]'
+  );
+
+  if (!existingScript) {
+    const script = document.createElement("script");
+    script.src = "https://www.youtube.com/iframe_api";
+    script.async = true;
+    script.dataset.youtubeIframeApi = "true";
+
+    script.onerror = () => {
+      youtubeApiLoading = false;
+      youtubeApiFailed = true;
+      videoError = true;
+      document.getElementById("youtubeStatus").textContent =
+        "YouTube API не можа да се зареди. Таймерът може да се стартира без видеото.";
+      updateTimerButton();
+    };
+
+    document.head.appendChild(script);
+  }
+
+  youtubeApiTimeout = setTimeout(() => {
+    if (!videoReady && currentVideoId) {
+      youtubeApiLoading = false;
+      youtubeApiFailed = true;
+      videoError = true;
+      document.getElementById("youtubeStatus").textContent =
+        "YouTube API не отговори. Таймерът може да се стартира без видеото.";
+      updateTimerButton();
+    }
+  }, 12000);
+}
+
+function resetYouTubeHost() {
+  const host = document.getElementById("youtubePlayerHost");
+  if (host) host.innerHTML = '<div id="youtubePlayer"></div>';
+}
+
+function destroyYouTubePlayer() {
+  if (youtubeApiTimeout !== null) {
+    clearTimeout(youtubeApiTimeout);
+    youtubeApiTimeout = null;
+  }
+
+  if (youtubePlayer) {
+    try {
+      youtubePlayer.destroy();
+    } catch (error) {
+      console.warn("YouTube плеърът не можа да бъде затворен:", error);
+    }
+  }
+
+  youtubePlayer = null;
+  currentVideoId = "";
+  videoReady = false;
+  videoError = false;
+  resetYouTubeHost();
+}
+
+function prepareYouTubeVideo(url) {
+  destroyYouTubePlayer();
+
+  const box = document.getElementById("youtubeBox");
+  const status = document.getElementById("youtubeStatus");
+  const videoId = getYouTubeVideoId(url);
+
+  if (!url) {
+    box.classList.remove("visible");
+    status.textContent = "";
+    return;
+  }
+
+  box.classList.add("visible");
+
+  if (!videoId) {
+    videoError = true;
+    status.textContent =
+      "Линкът не изглежда като валиден YouTube адрес. Таймерът може да се стартира без видео.";
+    updateTimerButton();
+    return;
+  }
+
+  currentVideoId = videoId;
+  status.textContent = "Зареждане на видеото…";
+  loadYouTubeApi();
+}
+
+function createYouTubePlayer() {
+  if (!currentVideoId || !window.YT || !window.YT.Player) return;
+
+  const videoId = currentVideoId;
+  const status = document.getElementById("youtubeStatus");
+  const origin = getValidPageOrigin();
+
+  resetYouTubeHost();
+
+  const playerVars = {
+    playsinline: 1,
+    rel: 0,
+    enablejsapi: 1
+  };
+
+  // Пращаме origin само при HTTP/HTTPS; "null" от file:// не е валиден.
+  if (origin) {
+    playerVars.origin = origin;
+  }
+
+  youtubePlayer = new YT.Player("youtubePlayer", {
+    videoId,
+    playerVars,
+    events: {
+      onReady: event => {
+        if (videoId !== currentVideoId) {
+          try { event.target.destroy(); } catch (error) {}
+          return;
+        }
+
+        videoReady = true;
+        videoError = false;
+
+        /*
+         * Meta referrer policy задава политиката преди iframe да се зареди.
+         * Атрибутът тук е допълнителна декларация за браузъра.
+         */
+        try {
+          event.target.getIframe().setAttribute(
+            "referrerpolicy",
+            "strict-origin-when-cross-origin"
+          );
+        } catch (error) {
+          console.debug("Не можа да се зададе атрибутът referrerpolicy на iframe.", error);
+        }
+
+        status.textContent =
+          "Видеото е готово. Натисни „Старт на таймера“, за да започне песента.";
+        updateTimerButton();
+      },
+      onError: event => {
+        if (videoId !== currentVideoId) return;
+
+        videoReady = false;
+        videoError = true;
+
+        if (event.data === 153) {
+          status.textContent =
+            "YouTube Error 153: YouTube не получава Referer от страницата. Отвори играта през localhost или HTTPS.";
+        } else {
+          status.textContent =
+            "Видеото не може да се вгради. Таймерът може да се стартира без него.";
+        }
+
+        updateTimerButton();
+        console.warn("YouTube embed error:", event.data);
+      }
+    }
+  });
+}
+
+function openQuestion(column, row) {
+  const key = `${column}-${row}`;
+  if (used.has(key)) return;
+
+  currentTile = { column, row, key };
+  timerDuration = readTimerSetting();
+  timerRemaining = timerDuration;
+  timerRunning = false;
+
+  document.getElementById("questionCategory").textContent = categories[column].name;
+  document.getElementById("pointsLabel").textContent =
+    `${points[row]} точки · Отговаря: ${teamName(activeTeam)}`;
+  document.getElementById("questionText").textContent =
+    categories[column].questions[row][0];
+  document.getElementById("answerText").textContent =
+    `Отговор: ${categories[column].questions[row][1]}`;
+  document.getElementById("answerText").classList.remove("show");
+  document.getElementById("revealAnswer").textContent = "Покажи отговор";
+
+  updateTimerDisplay();
+  updateTimerButton();
+  questionOverlay.classList.add("open");
+
+  prepareYouTubeVideo(categories[column].questions[row][2] || "");
+}
+
+function closeQuestion() {
+  pauseTimer();
+  destroyYouTubePlayer();
+  document.getElementById("youtubeBox").classList.remove("visible");
+  questionOverlay.classList.remove("open");
+  currentTile = null;
+}
+
+function finishQuestion(change, result = "answered") {
+  if (!currentTile) return;
+
+  pauseTimer();
+  destroyYouTubePlayer();
+  document.getElementById("youtubeBox").classList.remove("visible");
+
+  const team = activeTeam;
+  const tile = { ...currentTile };
+  const oldScore = scores[team];
+
+  scores[team] += change;
+  used.add(tile.key);
+
+  history.push({
+    team,
+    change,
+    oldScore,
+    key: tile.key,
+    result
+  });
+
+  currentTile = null;
+  questionOverlay.classList.remove("open");
+
+  renderTeams();
+  renderBoard();
+
+  if (used.size === categories.length * points.length) {
+    showResults();
+  }
+}
+
+function undoLastMove() {
+  const move = history.pop();
+  if (!move) return;
+
+  pauseTimer();
+  destroyYouTubePlayer();
+  document.getElementById("youtubeBox").classList.remove("visible");
+  closeResults();
+
+  scores[move.team] = move.oldScore;
+  used.delete(move.key);
+
+  renderTeams();
+  renderBoard();
+  updateUndoButton();
+}
+
+function showResults() {
+  const highest = Math.max(...scores);
+  const winners = scores
+    .map((score, index) => score === highest ? index : -1)
+    .filter(index => index !== -1);
+
+  document.getElementById("winnerMessage").textContent = winners.length === 1
+    ? `Победител: ${teamName(winners[0])}!`
+    : `Равенство: ${winners.map(teamName).join(" и ")}!`;
+
+  const list = document.getElementById("finalScoreList");
+  list.replaceChildren();
+
+  scores
+    .map((score, index) => ({ score, index }))
+    .sort((a, b) => b.score - a.score)
+    .forEach(({ score, index }) => {
+      const row = document.createElement("div");
+      row.className = "final-score-row" + (score === highest ? " winner" : "");
+
+      const name = document.createElement("span");
+      name.textContent = teamName(index);
+
+      const result = document.createElement("span");
+      result.textContent = `${score} точки`;
+
+      row.append(name, result);
+      list.appendChild(row);
+    });
+
+  resultsOverlay.classList.add("open");
+  updateUndoButton();
+}
+
+function closeResults() {
+  resultsOverlay.classList.remove("open");
+}
+
+function showToast(message) {
+  const toast = document.getElementById("toast");
+  toast.textContent = message;
+  toast.classList.add("show");
+
+  clearTimeout(toastTimeout);
+  toastTimeout = setTimeout(() => toast.classList.remove("show"), 3200);
+}
+
+function launchConfetti() {
+  const icons = ["🎉", "✨", "⭐", "🎊", "🥳", "🎈"];
+
+  for (let index = 0; index < 34; index++) {
+    const piece = document.createElement("span");
+    piece.className = "confetti";
+    piece.textContent = icons[Math.floor(Math.random() * icons.length)];
+    piece.style.left = `${Math.random() * 100}vw`;
+    piece.style.fontSize = `${18 + Math.random() * 16}px`;
+    piece.style.animationDelay = `${Math.random() * 0.5}s`;
+
+    document.body.appendChild(piece);
+    setTimeout(() => piece.remove(), 2800);
+  }
+}
+
+function resetGame() {
+  pauseTimer();
+  destroyYouTubePlayer();
+  document.getElementById("youtubeBox").classList.remove("visible");
+
+  currentTile = null;
+  scores = Array(teamCount).fill(0);
+  used = new Set();
+  history = [];
+
+  questionOverlay.classList.remove("open");
+  resultsOverlay.classList.remove("open");
+
+  renderTeams();
+  renderBoard();
+}
+
+function generateNewGame() {
+  const pool = questionBank.map(cloneCategory);
+  let selected = [];
+  let attempts = 0;
+
+  do {
+    selected = pool.slice().sort(() => Math.random() - 0.5).slice(0, 7);
+    attempts++;
+  } while (
+    attempts < 20 &&
+    selected.map(category => category.name).sort().join("|") ===
+      categories.map(category => category.name).sort().join("|")
+  );
+
+  categories = selected;
+  resetGame();
+  showToast("🎲 Генерирана е нова комбинация от категории.");
+}
+
+function renderEditor() {
+  const root = document.getElementById("editorContent");
+  root.replaceChildren();
+
+  categories.forEach((category, categoryIndex) => {
+    const section = document.createElement("section");
+    section.className = "editor-category";
+
+    const heading = document.createElement("h3");
+    heading.textContent = `Категория ${categoryIndex + 1}`;
+
+    const categoryLabel = document.createElement("label");
+    categoryLabel.textContent = "Име на категория";
+
+    const categoryInput = document.createElement("input");
+    categoryInput.value = category.name;
+    categoryInput.maxLength = 80;
+    categoryInput.dataset.categoryName = String(categoryIndex);
+
+    section.append(heading, categoryLabel, categoryInput);
+
+    category.questions.forEach(([question, answer, videoUrl = ""], questionIndex) => {
+      const row = document.createElement("div");
+      row.className = "editor-question";
+
+      const questionWrap = document.createElement("div");
+      const questionLabel = document.createElement("label");
+      questionLabel.textContent = `${points[questionIndex]} точки — въпрос`;
+
+      const questionInput = document.createElement("textarea");
+      questionInput.value = question;
+      questionInput.dataset.questionCategory = String(categoryIndex);
+      questionInput.dataset.questionIndex = String(questionIndex);
+      questionWrap.append(questionLabel, questionInput);
+
+      const answerWrap = document.createElement("div");
+      const answerLabel = document.createElement("label");
+      answerLabel.textContent = "Отговор";
+
+      const answerInput = document.createElement("textarea");
+      answerInput.value = answer;
+      answerInput.dataset.answerCategory = String(categoryIndex);
+      answerInput.dataset.answerIndex = String(questionIndex);
+      answerWrap.append(answerLabel, answerInput);
+
+      const videoWrap = document.createElement("div");
+      videoWrap.className = "editor-video";
+
+      const videoLabel = document.createElement("label");
+      videoLabel.textContent = "YouTube линк (незадължително)";
+
+      const videoInput = document.createElement("input");
+      videoInput.type = "url";
+      videoInput.placeholder = "https://www.youtube.com/watch?v=...";
+      videoInput.value = videoUrl;
+      videoInput.dataset.videoCategory = String(categoryIndex);
+      videoInput.dataset.videoIndex = String(questionIndex);
+
+      videoWrap.append(videoLabel, videoInput);
+      row.append(questionWrap, answerWrap, videoWrap);
+      section.appendChild(row);
+    });
+
+    root.appendChild(section);
+  });
+}
+
+function openEditor() {
+  pauseTimer();
+  destroyYouTubePlayer();
+  document.getElementById("youtubeBox").classList.remove("visible");
+  currentTile = null;
+  questionOverlay.classList.remove("open");
+
+  renderEditor();
+  editorOverlay.classList.add("open");
+}
+
+function closeEditor() {
+  editorOverlay.classList.remove("open");
+}
+
+function saveEditor() {
+  const updated = categories.map(cloneCategory);
+
+  document.querySelectorAll("[data-category-name]").forEach(input => {
+    const categoryIndex = Number(input.dataset.categoryName);
+    if (updated[categoryIndex]) {
+      updated[categoryIndex].name = input.value.trim();
+    }
+  });
+
+  document.querySelectorAll("[data-question-category]").forEach(input => {
+    const categoryIndex = Number(input.dataset.questionCategory);
+    const questionIndex = Number(input.dataset.questionIndex);
+    if (updated[categoryIndex]?.questions[questionIndex]) {
+      updated[categoryIndex].questions[questionIndex][0] = input.value.trim();
+    }
+  });
+
+  document.querySelectorAll("[data-answer-category]").forEach(input => {
+    const categoryIndex = Number(input.dataset.answerCategory);
+    const questionIndex = Number(input.dataset.answerIndex);
+    if (updated[categoryIndex]?.questions[questionIndex]) {
+      updated[categoryIndex].questions[questionIndex][1] = input.value.trim();
+    }
+  });
+
+  document.querySelectorAll("[data-video-category]").forEach(input => {
+    const categoryIndex = Number(input.dataset.videoCategory);
+    const questionIndex = Number(input.dataset.videoIndex);
+    if (updated[categoryIndex]?.questions[questionIndex]) {
+      updated[categoryIndex].questions[questionIndex][2] = input.value.trim();
+    }
+  });
+
+  const invalid = updated.some(category =>
+    !category.name ||
+    category.questions.length !== 5 ||
+    category.questions.some(question => !question[0] || !question[1])
+  );
+
+  if (invalid) {
+    showToast("Попълни всички имена, въпроси и отговори.");
+    return;
+  }
+
+  categories = updated;
+  closeEditor();
+  resetGame();
+  showToast("Промените са запазени за тази игра.");
+}
+
+document.getElementById("timerToggle").addEventListener("click", toggleTimer);
+
+document.getElementById("revealAnswer").addEventListener("click", () => {
+  document.getElementById("answerText").classList.add("show");
+  document.getElementById("revealAnswer").textContent = "Отговорът е показан";
+});
+
+document.getElementById("markCorrect").addEventListener("click", () => {
+  if (!currentTile) return;
+  launchConfetti();
+  finishQuestion(points[currentTile.row], "correct");
+});
+
+document.getElementById("markWrong").addEventListener("click", () => {
+  if (!currentTile) return;
+  finishQuestion(-points[currentTile.row], "wrong");
+});
+
+document.getElementById("markSkip").addEventListener("click", () => {
+  finishQuestion(0, "skip");
+});
+
+document.getElementById("closeQuestion").addEventListener("click", closeQuestion);
+document.getElementById("undoButton").addEventListener("click", undoLastMove);
+document.getElementById("resultsUndo").addEventListener("click", undoLastMove);
+document.getElementById("resultsClose").addEventListener("click", closeResults);
+document.getElementById("resultsNew").addEventListener("click", resetGame);
+document.getElementById("resetButton").addEventListener("click", resetGame);
+document.getElementById("editButton").addEventListener("click", openEditor);
+document.getElementById("generateButton").addEventListener("click", generateNewGame);
+document.getElementById("saveEditor").addEventListener("click", saveEditor);
+document.getElementById("cancelEditor").addEventListener("click", closeEditor);
+document.getElementById("closeEditor").addEventListener("click", closeEditor);
+
+document.getElementById("timerSetting").addEventListener("change", readTimerSetting);
+
+questionOverlay.addEventListener("click", event => {
+  if (event.target === questionOverlay) closeQuestion();
+});
+resultsOverlay.addEventListener("click", event => {
+  if (event.target === resultsOverlay) closeResults();
+});
+editorOverlay.addEventListener("click", event => {
+  if (event.target === editorOverlay) closeEditor();
+});
+
+document.getElementById("gameTitle").addEventListener("click", () => {
+  titleClicks++;
+  clearTimeout(titleClickTimeout);
+
+  if (titleClicks >= 5) {
+    titleClicks = 0;
+    showToast("🥚 Тайна открита! Бонусът е слава и конфети! 🎉");
+    launchConfetti();
+  } else {
+    titleClickTimeout = setTimeout(() => {
+      titleClicks = 0;
+    }, 1800);
+  }
+});
+
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") {
+    closeQuestion();
+    closeResults();
+    closeEditor();
+  }
+});
+
+renderTeams();
+renderBoard();
+updateTimerDisplay();
+updateTimerButton();
+</script>
+</body>
+</html>
+
+							<script>
+                            	
+							</script>
+                        </body>
+                        </html>
+                    
